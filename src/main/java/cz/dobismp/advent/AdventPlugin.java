@@ -266,7 +266,7 @@ player.sendMessage(ChatColor.RED + "You cannot open this gift yet!");
 player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
 return;
 }
-List claimed = dataConfig.getIntegerList(player.getUniqueId() + ".claimed");
+List<Integer> claimed = dataConfig.getIntegerList(player.getUniqueId() + ".claimed");
 if (claimed.contains(day)) return;
 claimed.add(day);
 dataConfig.set(player.getUniqueId() + ".claimed", claimed);
@@ -280,7 +280,7 @@ left.values().forEach(drop -> player.getWorld().dropItemNaturally(player.getLoca
 }
 }
 }
-List commands = getConfig().getStringList("rewards." + day + ".commands");
+List<String> commands = getConfig().getStringList("rewards." + day + ".commands");
 for (String cmd : commands) {
 Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd.replace("%player%", player.getName()));
 }
@@ -289,12 +289,12 @@ player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f);
 openCalendar(player, startDay);
 }
 }
-private ItemStack createItem(Material mat, String name, List lore, boolean glow) {
+private ItemStack createItem(Material mat, String name, List<String> lore , boolean glow) {
 ItemStack item = new ItemStack(mat);
 ItemMeta meta = item.getItemMeta();
 meta.setDisplayName(ChatColor.translateAlternateColorCodes('&', name));
 if (lore != null) {
-List coloredLore = new ArrayList<>();
+List <String> coloredLore = new ArrayList<>();
 for (String line : lore) {
 coloredLore.add(ChatColor.translateAlternateColorCodes('&', line));
 }
@@ -307,12 +307,12 @@ meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
 item.setItemMeta(meta);
 return item;
 }
-private ItemStack createGiftHead(String name, List lore, boolean glow) {
+private ItemStack createGiftHead(String name, List<String> lore, boolean glow) {
 ItemStack head = new ItemStack(Material.PLAYER_HEAD);
 SkullMeta meta = (SkullMeta) head.getItemMeta();
 meta.setDisplayName(ChatColor.translateAlternateColorCodes('&', name));
 if (lore != null) {
-List coloredLore = new ArrayList<>();
+List<String> coloredLore = new ArrayList<>();
 for (String line : lore) {
 coloredLore.add(ChatColor.translateAlternateColorCodes('&', line));
 }
