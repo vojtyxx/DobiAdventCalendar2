@@ -272,7 +272,7 @@ left.values().forEach(drop -> player.getWorld().dropItemNaturally(player.getLoca
 }
 }
 }
-LList<String> commands = getConfig().getStringList("rewards." + day + ".commands");
+List<String> commands = getConfig().getStringList("rewards." + day + ".commands");
 for (String cmd : commands) {
 Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd.replace("%player%", player.getName()));
 }
