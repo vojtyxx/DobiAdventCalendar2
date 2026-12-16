@@ -1,0 +1,5 @@
+# DobiSMP Adventni Kalendar - Konfigurace
+rewards:
+  1:
+    commands:
+      - "say Hrac %player% otevrel 1. okynko v adventnim kalendari!"
