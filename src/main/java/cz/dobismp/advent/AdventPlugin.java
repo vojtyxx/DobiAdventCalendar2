@@ -9,14 +9,12 @@ import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
@@ -39,7 +37,7 @@ public class AdventPlugin extends JavaPlugin implements CommandExecutor, Listene
     private final Map<UUID, Integer> editingDay = new HashMap<>();
 
     private static final String GIFT_TEXTURE_URL = "http://minecraft.net" + "/texture/6b4cde16a4014de0a7651f6067f12695bb5fed6feaec1e9413ca4271e7c819";
-    private static final int[] DAY_SLOTS = {11, 12, 14, 15};
+    private static final int[] DAY_SLOTS = {10, 11, 12, 13, 14, 15, 16};
 
     @Override
     public void onEnable() {
@@ -47,7 +45,7 @@ public class AdventPlugin extends JavaPlugin implements CommandExecutor, Listene
         setupDataFile();
         getCommand("adventcalendar").setExecutor(this);
         Bukkit.getPluginManager().registerEvents(this, this);
-        getLogger().info("DobiSMP Advent Calendar successfully enabled!");
+        getLogger().info("DobiSMP Calendar successfully enabled!");
     }
 
     private void setupDataFile() {
@@ -79,7 +77,7 @@ public class AdventPlugin extends JavaPlugin implements CommandExecutor, Listene
             }
             reloadConfig();
             dataConfig = YamlConfiguration.loadConfiguration(dataFile);
-            sender.sendMessage(ChatColor.GREEN + "DobiSMP Advent Calendar config reloaded!");
+            sender.sendMessage(ChatColor.GREEN + "Calendar configuration reloaded!");
             return true;
         }
 
@@ -106,87 +104,47 @@ public class AdventPlugin extends JavaPlugin implements CommandExecutor, Listene
             return true;
         }
 
-        LocalDateTime now = LocalDateTime.now();
-        int startDay = 1;
-        if (now.getMonth() == Month.DECEMBER) {
-            startDay = Math.min(21, Math.max(1, now.getDayOfMonth()));
-        }
-
-        openCalendar(player, startDay);
+        openCalendar(player);
         return true;
     }
 
-    public void openCalendar(Player player, int startDay) {
-        startDay = Math.max(1, Math.min(21, startDay));
-        int endDay = startDay + 3;
+    public void openCalendar(Player player) {
+        LocalDateTime now = LocalDateTime.now();
+        int currentDay = (now.getMonth() == Month.DECEMBER) ? Math.min(24, Math.max(1, now.getDayOfMonth())) : 1;
+
+        int startDay = Math.max(1, Math.min(18, currentDay - 4));
+        int dayInWindow = (currentDay - startDay) + 1;
 
         String title = ChatColor.translateAlternateColorCodes('&',
-                "&c&lDOBISMP &8&l» &f&lADVENT &8(" + startDay + ".-" + endDay + ".)");
+                "&6&lDOBISMP &8» &f&lCALENDAR &8(" + dayInWindow + "/7)");
         Inventory inv = Bukkit.createInventory(null, 27, title);
 
-        ItemStack redGlass = createItem(Material.RED_STAINED_GLASS_PANE, " ", null, false);
-        ItemStack whiteGlass = createItem(Material.WHITE_STAINED_GLASS_PANE, " ", null, false);
-
+        ItemStack grayGlass = createItem(Material.GRAY_STAINED_GLASS_PANE, " ", null);
         for (int i = 0; i < 27; i++) {
-            inv.setItem(i, (i % 2 == 0) ? redGlass : whiteGlass);
+            inv.setItem(i, grayGlass);
         }
 
-        inv.setItem(0, createItem(Material.SWEET_BERRIES, "&c❄ &fMerry Christmas! &c❄", List.of("&7Open a new gift every day."), false));
-        inv.setItem(8, createItem(Material.SNOWBALL, "&b❄ &fWinter Vibes &b❄", List.of("&7DobiSMP Advent Calendar"), false));
-        inv.setItem(13, createItem(Material.NETHER_STAR, "&e★ &6Advent Calendar &e★", List.of("&7Showing days: &fDecember " + startDay + " - " + endDay), false));
-
-        if (startDay > 1) {
-            inv.setItem(9, createItem(Material.ARROW, "&e« Previous &7(Day " + (startDay - 1) + ")", null, false));
-        }
-        if (startDay < 21) {
-            inv.setItem(17, createItem(Material.ARROW, "&eNext » &7(Day " + (endDay + 1) + ")", null, false));
-        }
-
-        List<Integer> claimed = dataConfig.getIntegerList(player.getUniqueId() + ".claimed");
-        LocalDateTime now = LocalDateTime.now();
+        var claimed = dataConfig.getIntegerList(player.getUniqueId() + ".claimed");
         int year = now.getYear();
 
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 7; i++) {
             int day = startDay + i;
             int slot = DAY_SLOTS[i];
 
             LocalDateTime unlockTime = LocalDateTime.of(year, Month.DECEMBER, day, 0, 0);
             boolean isClaimed = claimed.contains(day);
             boolean isUnlocked = !now.isBefore(unlockTime);
-            boolean isToday = (now.getMonth() == Month.DECEMBER && now.getDayOfMonth() == day);
+
+            String displayName = "&fDay &7• &f" + day;
 
             if (isClaimed) {
-                ItemStack claimedItem = createItem(
-                        Material.EMERALD_BLOCK,
-                        "&a&l✔ DECEMBER " + day,
-                        List.of("&7You have already claimed this reward!"),
-                        false
-                );
-                inv.setItem(slot, claimedItem);
+                inv.setItem(slot, createItem(Material.LIME_STAINED_GLASS_PANE, displayName, "&aClaimed"));
             } else if (isUnlocked) {
-                String itemName = isToday ? "&6&l★ DECEMBER " + day + " (TODAY) ★" : "&e&l🎁 DECEMBER " + day;
-                ItemStack gift = createGiftHead(
-                        itemName,
-                        List.of(
-                                "&aClick to claim your reward!",
-                                "&7Contains special loot for this day."
-                        ),
-                        isToday
-                );
-                inv.setItem(slot, gift);
+                inv.setItem(slot, createGiftHead(displayName, "&eClick to claim"));
             } else {
                 Duration diff = Duration.between(now, unlockTime);
-                long days = diff.toDays();
-                long hours = diff.toHoursPart();
-                long minutes = diff.toMinutesPart();
-                String countdown = String.format("&c⏳ Unlocks in: &f%dd %dh %dm", days, hours, minutes);
-
-                ItemStack lockedGift = createGiftHead(
-                        "&7&l🔒 DECEMBER " + day,
-                        List.of(countdown),
-                        false
-                );
-                inv.setItem(slot, lockedGift);
+                String countdown = String.format("&cLocked (%dd %dh)", diff.toDays(), diff.toHoursPart());
+                inv.setItem(slot, createGiftHead(displayName, countdown));
             }
         }
 
@@ -197,7 +155,7 @@ public class AdventPlugin extends JavaPlugin implements CommandExecutor, Listene
         editingDay.put(player.getUniqueId(), day);
         Inventory editor = Bukkit.createInventory(null, 27, ChatColor.DARK_GRAY + "Edit Loot: Day " + day);
 
-        List<?> savedItems = getConfig().getList("rewards." + day + ".items");
+        var savedItems = getConfig().getList("rewards." + day + ".items");
         if (savedItems != null) {
             for (int i = 0; i < savedItems.size() && i < 27; i++) {
                 if (savedItems.get(i) instanceof ItemStack item) {
@@ -214,7 +172,7 @@ public class AdventPlugin extends JavaPlugin implements CommandExecutor, Listene
         Player player = (Player) event.getPlayer();
         if (editingDay.containsKey(player.getUniqueId())) {
             int day = editingDay.remove(player.getUniqueId());
-            List<ItemStack> items = new ArrayList<>();
+            var items = new ArrayList<ItemStack>();
             for (ItemStack item : event.getInventory().getContents()) {
                 if (item != null && item.getType() != Material.AIR) {
                     items.add(item);
@@ -232,104 +190,88 @@ public class AdventPlugin extends JavaPlugin implements CommandExecutor, Listene
         String title = event.getView().getTitle();
         String strippedTitle = ChatColor.stripColor(title);
 
-        if (!strippedTitle.startsWith("DOBISMP » ADVENT")) return;
+        if (!strippedTitle.startsWith("DOBISMP » CALENDAR")) return;
         event.setCancelled(true);
 
         if (!(event.getWhoClicked() instanceof Player player)) return;
         ItemStack clicked = event.getCurrentItem();
         if (clicked == null || clicked.getType() == Material.AIR) return;
-		int startDay = Integer.parseInt(strippedTitle.substring(strippedTitle.indexOf('(') + 1, strippedTitle.indexOf('.')));
-if (event.getSlot() == 9 && startDay > 1) {
-player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1f, 1f);
-openCalendar(player, startDay - 1);
-return;
-}
-if (event.getSlot() == 17 && startDay < 21) {
-player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1f, 1f);
-openCalendar(player, startDay + 1);
-return;
-}
-int dayIndex = -1;
-for (int i = 0; i < DAY_SLOTS.length; i++) {
-if (event.getSlot() == DAY_SLOTS[i]) {
-dayIndex = i;
-break;
-}
-}
-if (dayIndex != -1 && clicked.getType() == Material.PLAYER_HEAD) {
-int day = startDay + dayIndex;
-if (day > 24) return;
-LocalDateTime now = LocalDateTime.now();
-LocalDateTime unlockTime = LocalDateTime.of(now.getYear(), Month.DECEMBER, day, 0, 0);
-if (now.isBefore(unlockTime)) {
-player.sendMessage(ChatColor.RED + "You cannot open this gift yet!");
-player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
-return;
-}
-List<Integer> claimed = dataConfig.getIntegerList(player.getUniqueId() + ".claimed");
-if (claimed.contains(day)) return;
-claimed.add(day);
-dataConfig.set(player.getUniqueId() + ".claimed", claimed);
-saveData();
-List<?> rewards = getConfig().getList("rewards." + day + ".items");
-if (rewards != null) {
-for (Object obj : rewards) {
-if (obj instanceof ItemStack item) {
-HashMap<Integer, ItemStack> left = player.getInventory().addItem(item.clone());
-left.values().forEach(drop -> player.getWorld().dropItemNaturally(player.getLocation(), drop));
-}
-}
-}
-List<String> commands = getConfig().getStringList("rewards." + day + ".commands");
-for (String cmd : commands) {
-Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd.replace("%player%", player.getName()));
-}
-player.sendMessage(ChatColor.GOLD + "DobiSMP » " + ChatColor.GREEN + "You claimed your reward for December " + day + "!");
-player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f);
-openCalendar(player, startDay);
-}
-}
-private ItemStack createItem(Material mat, String name, List<String> lore , boolean glow) {
-ItemStack item = new ItemStack(mat);
-ItemMeta meta = item.getItemMeta();
-meta.setDisplayName(ChatColor.translateAlternateColorCodes('&', name));
-if (lore != null) {
-List <String> coloredLore = new ArrayList<>();
-for (String line : lore) {
-coloredLore.add(ChatColor.translateAlternateColorCodes('&', line));
-}
-meta.setLore(coloredLore);
-}
-if (glow) {
-meta.addEnchant(Enchantment.DURABILITY, 1, true);
-meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
-}
-item.setItemMeta(meta);
-return item;
-}
-private ItemStack createGiftHead(String name, List<String> lore, boolean glow) {
-ItemStack head = new ItemStack(Material.PLAYER_HEAD);
-SkullMeta meta = (SkullMeta) head.getItemMeta();
-meta.setDisplayName(ChatColor.translateAlternateColorCodes('&', name));
-if (lore != null) {
-List<String> coloredLore = new ArrayList<>();
-for (String line : lore) {
-coloredLore.add(ChatColor.translateAlternateColorCodes('&', line));
-}
-meta.setLore(coloredLore);
-}
-if (glow) {
-meta.addEnchant(Enchantment.DURABILITY, 1, true);
-meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
-}
-try {
-PlayerProfile profile = Bukkit.createPlayerProfile(UUID.randomUUID());
-PlayerTextures textures = profile.getTextures();
-textures.setSkin(new URL(GIFT_TEXTURE_URL));
-profile.setTextures(textures);
-meta.setOwnerProfile(profile);
-} catch (Exception ignored) {}
-head.setItemMeta(meta);
-return head;
-}
+
+        int dayIndex = -1;
+        for (int i = 0; i < DAY_SLOTS.length; i++) {
+            if (event.getSlot() == DAY_SLOTS[i]) {
+                dayIndex = i;
+                break;
+            }
+        }
+
+        if (dayIndex != -1 && clicked.getType() == Material.PLAYER_HEAD) {
+            LocalDateTime now = LocalDateTime.now();
+            int currentDay = (now.getMonth() == Month.DECEMBER) ? Math.min(24, Math.max(1, now.getDayOfMonth())) : 1;
+            int startDay = Math.max(1, Math.min(18, currentDay - 4));
+            int day = startDay + dayIndex;
+
+            LocalDateTime unlockTime = LocalDateTime.of(now.getYear(), Month.DECEMBER, day, 0, 0);
+            if (now.isBefore(unlockTime)) {
+                player.sendMessage(ChatColor.RED + "You cannot open this gift yet!");
+                player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
+                return;
+            }
+
+            var claimed = dataConfig.getIntegerList(player.getUniqueId() + ".claimed");
+            if (claimed.contains(day)) return;
+
+            claimed.add(day);
+            dataConfig.set(player.getUniqueId() + ".claimed", claimed);
+            saveData();
+
+            var rewards = getConfig().getList("rewards." + day + ".items");
+            if (rewards != null) {
+                for (Object obj : rewards) {
+                    if (obj instanceof ItemStack item) {
+                        var left = player.getInventory().addItem(item.clone());
+                        left.values().forEach(drop -> player.getWorld().dropItemNaturally(player.getLocation(), drop));
+                    }
+                }
+            }
+
+            var commands = getConfig().getStringList("rewards." + day + ".commands");
+            for (String cmd : commands) {
+                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd.replace("%player%", player.getName()));
+            }
+
+            player.sendMessage(ChatColor.GOLD + "DOBISMP » " + ChatColor.GREEN + "You claimed your reward for Day " + day + "!");
+            player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f);
+			    openCalendar(player);
+        }
+    }
+
+    private ItemStack createItem(Material mat, String name, String loreLine) {
+        ItemStack item = new ItemStack(mat);
+        ItemMeta meta = item.getItemMeta();
+        meta.setDisplayName(ChatColor.translateAlternateColorCodes('&', name));
+        if (loreLine != null) {
+            meta.setLore(Collections.singletonList(ChatColor.translateAlternateColorCodes('&', loreLine)));
+        }
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    private ItemStack createGiftHead(String name, String loreLine) {
+        ItemStack head = new ItemStack(Material.PLAYER_HEAD);
+        SkullMeta meta = (SkullMeta) head.getItemMeta();
+        meta.setDisplayName(ChatColor.translateAlternateColorCodes('&', name));
+        if (loreLine != null) {
+            meta.setLore(Collections.singletonList(ChatColor.translateAlternateColorCodes('&', loreLine)));
+        }
+        try {
+            PlayerProfile profile = Bukkit.createPlayerProfile(UUID.randomUUID());
+            PlayerTextures textures = profile.getTextures();
+            textures.setSkin(new URL(GIFT_TEXTURE_URL));
+            profile.setTextures(textures);
+            meta.setOwnerProfile(profile);
+        } catch (Exception ignored) {}
+        head.setItemMeta(meta);
+        return head;
+    }
 }
